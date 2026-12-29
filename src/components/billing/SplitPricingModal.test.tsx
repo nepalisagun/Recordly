@@ -470,3 +470,64 @@ it("refreshes an unverified Desktop offer without starting checkout", async () =
 	expect(run).toHaveBeenCalledWith("sync");
 	expect(state.startBilling).not.toHaveBeenCalled();
 });
+
+it("keeps the 2.0 subscription dialog and uses copy only for eligible accounts", () => {
+	state.billing.catalog = {
+		prices: [price],
+		limits: { plusMaxRecordingBytes: 1e10 },
+		desktopPricingTest: "flex",
+	};
+	state.billing.desktopLicense = { result: { state: "inactive", checkoutReady: true } };
+	const modal = (desktopVariant: string, plan = "free") => {
+		billing({
+			desktopExperiment: "flex:layout:0123456789abcdef:1",
+			desktopCopy: { en: { cloudButton: "Try Cloud", subtitle: "Share your work" } },
+			desktopVariant,
+			plan,
+			desktopOffer: desktopVariant,
+			checkoutAvailable: true,
+			checkoutIntervals: ["monthly"],
+			prices: [price],
+		});
+		return SplitPricingModal({ onSignIn: vi.fn() });
+	};
+	const control = modal("plus-only");
+	expect(control.type).toBe(UpgradeDialog);
+	expect(control.props.comparison).toBe(false);
+	expect(primary(control)?.children).toBe("Try Cloud");
+	expect(findPlans(modal("usd4999-v4"))).toMatchObject({
+		licenseCents: 4999,
+		copy: { subtitle: "Share your work" },
+	});
+	state.billing.pendingCheckoutInterval = "monthly";
+	expect(primary(modal("plus-only"))?.children).not.toBe("Try Cloud");
+	state.billing.pendingCheckoutInterval = null;
+	expect(primary(modal("plus-only", "pro"))?.children).not.toBe("Try Cloud");
+	state.billing.user = null;
+	expect(primary(modal("plus-only"))?.children).not.toBe("Try Cloud");
+});
+
+it("allows browsing saved prices immediately without offering checkout or an unassigned test", () => {
+	state.billing.initialPrices = {
+		prices: [price, yearly],
+		limits: { plusMaxRecordingBytes: 1e10 },
+		licensePreviewUsdCents: 6900,
+	};
+	state.billing.catalogLoading = true;
+	state.billing.loading = true;
+	state.billing.status = null;
+	const modal = SplitPricingModal({ onSignIn: vi.fn() });
+	expect(findPlans(modal)).toMatchObject({
+		prices: [price, yearly],
+		disabled: false,
+		onPurchase: undefined,
+		onRetryDesktop: undefined,
+	});
+	expect(primary(modal)?.isDisabled).toBe(true);
+	state.billing.initialPrices = {
+		prices: [price, yearly],
+		limits: { plusMaxRecordingBytes: 1e10 },
+		desktopPricingTest: "flex",
+	};
+	expect(findPlans(SplitPricingModal({ onSignIn: vi.fn() }))).toBeUndefined();
+});

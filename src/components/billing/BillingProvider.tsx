@@ -20,6 +20,7 @@ import {
 	CLOUD_SHARE_ENDPOINT,
 	PUBLIC_BILLING_ENDPOINT,
 } from "@/components/video-editor/cloud/endpoint";
+import { readPublicPrices } from "@/components/video-editor/cloud/publicPricingCache";
 import { subscribeShareCapacityChanges } from "@/components/video-editor/cloud/shareCapacity";
 import { translate } from "@/contexts/I18nContext";
 import { hasElectronAppSettings, loadAppSetting, saveAppSetting } from "@/lib/appSettings";
@@ -58,6 +59,7 @@ interface BillingContextValue {
 	status: Status | null;
 	catalog: Catalog | null;
 	previewCatalog: Catalog | null;
+	initialPrices?: Catalog | null;
 	catalogLoading: boolean;
 	fallbackUsage: LegacyUsage | null;
 	usagePreview: CachedCloudUsage | null;
@@ -149,6 +151,9 @@ export function BillingSessionProvider({
 	const [statusOwner, setStatusOwner] = useState<AccountOwner | null>(null);
 	const [catalog, setCatalog] = useState<Catalog | null>(null);
 	const [previewCatalog, setPreviewCatalog] = useState<Catalog | null>(null);
+	const [initialPrices, setInitialPrices] = useState(() =>
+		readPublicPrices(CLOUD_SHARE_ENDPOINT),
+	);
 	const [catalogLoading, setCatalogLoading] = useState(false);
 	const [fallbackUsage, setFallbackUsage] = useState<LegacyUsage | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -281,6 +286,7 @@ export function BillingSessionProvider({
 			} finally {
 				if (isCurrent()) {
 					catalogRequest.current = null;
+					setInitialPrices(null);
 					setCatalogLoading(false);
 				}
 			}
@@ -689,6 +695,7 @@ export function BillingSessionProvider({
 							account: userId,
 							devices,
 							total: desktopQuote(desktopCents, devices).totalCents,
+							experiment: verifiedStatus?.billing.desktopExperiment,
 						}
 					: action === "checkout"
 						? { interval }
@@ -742,6 +749,7 @@ export function BillingSessionProvider({
 		}
 	};
 
+	const experiment = verifiedStatus?.billing.desktopExperiment;
 	const recordPricingView = useCallback(
 		(variant: DesktopVariant) => {
 			if (
@@ -756,6 +764,7 @@ export function BillingSessionProvider({
 					endpoint: CLOUD_SHARE_ENDPOINT,
 					token: auth.accessToken,
 					action: "pricing-view",
+					experiment,
 					variant,
 					surface: officialRelease ? "checkout" : "preview",
 				})
@@ -766,7 +775,7 @@ export function BillingSessionProvider({
 					() => console.warn("Could not record pricing view."),
 				);
 		},
-		[auth.accessToken, accountKey, officialRelease],
+		[auth.accessToken, accountKey, officialRelease, experiment],
 	);
 	const pendingCheckoutInterval = statusOwner === accountKey ? checkoutInterval : null;
 	return (
@@ -782,6 +791,7 @@ export function BillingSessionProvider({
 				recordPricingView,
 				status: verifiedStatus,
 				catalog,
+				initialPrices: catalogLoading ? initialPrices : null,
 				previewCatalog,
 				catalogLoading,
 				fallbackUsage: verifiedFallbackUsage,

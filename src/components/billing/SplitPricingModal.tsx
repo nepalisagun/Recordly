@@ -47,6 +47,7 @@ export function SplitPricingModal({
 	const {
 		status,
 		catalog,
+		initialPrices,
 		previewCatalog,
 		catalogLoading,
 		pricingOpen,
@@ -71,7 +72,9 @@ export function SplitPricingModal({
 		!officialRelease &&
 		(import.meta.env.VITE_DESKTOP_PRICE_PREVIEW === "true" ||
 			devCatalog?.licensePreviewUsdCents != null);
-	const displayCatalog = catalog ?? (previewOnly ? devCatalog : null);
+	// A saved catalog can fill the first frame, never verify checkout or an experiment.
+	const displayCatalog =
+		catalog ?? (officialRelease ? (initialPrices ?? null) : previewOnly ? devCatalog : null);
 	// Offer yearly only once Stripe lists it and the server will check it out at
 	// the displayed price. A public fallback catalog is for display only.
 	const offeredIntervals = getOfferedIntervals(
@@ -109,13 +112,15 @@ export function SplitPricingModal({
 	const desktopCents = testing
 		? assigned
 		: (displayCatalog?.licensePreviewUsdCents ?? DESKTOP_PREVIEW_USD_CENTS);
+	const flexible = Boolean(status?.billing.desktopExperiment);
 	const eligible = Boolean(
-		variant &&
+		!paymentPending &&
+			(!flexible || pendingCheckoutInterval == null) &&
+			variant &&
 			user &&
 			!needsSignIn &&
 			checkoutReady &&
 			catalog?.limits &&
-			!paymentPending &&
 			(variant === "plus-only" || assigned !== undefined) &&
 			(previewOnly ||
 				(officialRelease &&
@@ -123,6 +128,8 @@ export function SplitPricingModal({
 					!desktopLicense.result.error &&
 					desktopLicense.result.checkoutReady)),
 	);
+	const translations = eligible && flexible ? status?.billing.desktopCopy : undefined;
+	const copy = translations?.[locale] ?? translations?.[locale.split("-")[0]];
 	const licensePreview =
 		(!testing || eligible) &&
 		(officialRelease || previewOnly) &&
@@ -172,10 +179,10 @@ export function SplitPricingModal({
 						"checkout",
 						"Complete checkout in your browser, then return here. Your plan will update after payment is confirmed.",
 					)
-				: checkingPricing && !busy
+				: checkingPricing && !busy && !price
 					? t("loadingPricing", "Loading pricing…")
 					: null;
-	const actionLabel =
+	const defaultActionLabel =
 		licensePreview && onPreviewPlan
 			? t("cloudCheckout", "Start subscription")
 			: !user || needsSignIn
@@ -191,6 +198,7 @@ export function SplitPricingModal({
 									? t("cloudCheckout", "Start subscription")
 									: t("continueToCheckout", "Continue to checkout")
 								: t("retryPricing", "Retry loading pricing");
+	const actionLabel = copy?.cloudButton ?? defaultActionLabel;
 	const pending = Boolean(busy) || checkingPricing;
 	const hasIntervalPicker = offeredIntervals.length > 1;
 	const yearlySavings = hasIntervalPicker ? getYearlySavingsPercent(displayCatalog) : null;
@@ -208,7 +216,8 @@ export function SplitPricingModal({
 		onSignIn();
 	};
 	const signedOut = !user || needsSignIn;
-	const desktopReady = canBuyDesktop(status?.billing, desktopLicense?.result, licensePreview);
+	const desktopReady =
+		Boolean(catalog) && canBuyDesktop(status?.billing, desktopLicense?.result, licensePreview);
 	const action = (
 		<Button
 			variant="primary"
@@ -267,15 +276,16 @@ export function SplitPricingModal({
 					}
 				>
 					{showSubscriptionPricing && <BillingLogo />}
-					<Modal.Heading>{heading}</Modal.Heading>
+					<Modal.Heading>{copy?.heading ?? heading}</Modal.Heading>
 					{showSubscriptionPricing && (
 						<p className="split-upgrade-copy text-sm text-muted">
-							{pricingReason === "redact"
-								? t(
-										"upgradeDescriptionRedact",
-										"Find and mask sensitive details in recordings.",
-									)
-								: t("upgradeAudience", "For professionals and small teams")}
+							{copy?.subtitle ??
+								(pricingReason === "redact"
+									? t(
+											"upgradeDescriptionRedact",
+											"Find and mask sensitive details in recordings.",
+										)
+									: t("upgradeAudience", "For professionals and small teams"))}
 						</p>
 					)}
 				</Modal.Header>
@@ -283,6 +293,7 @@ export function SplitPricingModal({
 			<Modal.Body className="flex min-w-0 flex-col gap-3">
 				{licensePreview && displayCatalog ? (
 					<CloudPlanPicker
+						copy={copy}
 						limits={displayCatalog.limits}
 						licenseCents={licensePreview}
 						previewOnly={previewOnly}
@@ -298,7 +309,11 @@ export function SplitPricingModal({
 										: undefined
 						}
 						onRetryDesktop={
-							officialRelease && !signedOut && !desktopReady
+							officialRelease &&
+							!signedOut &&
+							!desktopReady &&
+							!checkingPricing &&
+							!desktopLicense?.loading
 								? async () => {
 										await Promise.all([refresh(), desktopLicense?.run("sync")]);
 									}
@@ -309,7 +324,7 @@ export function SplitPricingModal({
 						)}
 						value={interval}
 						onChange={setBillingInterval}
-						disabled={pending}
+						disabled={Boolean(busy)}
 						onPreviewDesktop={onPreviewPlan}
 					>
 						{action}
@@ -342,7 +357,7 @@ export function SplitPricingModal({
 									value={interval}
 									savings={yearlySavings}
 									onChange={setBillingInterval}
-									isDisabled={pending}
+									isDisabled={Boolean(busy)}
 								/>
 							)}
 						</div>
