@@ -243,6 +243,22 @@
 		"webcamFrameSoftBlur": "Sfocatura morbida",
 		"webcamFrameHide": "Nascondi"
 	},
+	"deviceFrame": {
+		"loadError": "Impossibile caricare la cornice dell’iPhone. Scegli «Nessuna» o riprova.",
+		"title": "Cornice del dispositivo",
+		"none": {
+			"name": "Nessuna",
+			"label": "Nessuna cornice del dispositivo"
+		},
+		"iphone-black": {
+			"name": "Nero",
+			"label": "Cornice dell’iPhone nera"
+		},
+		"iphone-silver": {
+			"name": "Bianco",
+			"label": "Cornice dell’iPhone bianca"
+		}
+	},
 	"sections": {
 		"scene": "Scena",
 		"captions": "Sottotitoli",
@@ -548,6 +564,8 @@
 		"marketingConsent": "Inviami via e-mail le ultime novità, promozioni e offerte di Recordly."
 	},
 	"application": {
+		"captureCommands": "Registra scorciatoie e tasti di navigazione",
+		"commandsHint": "Salva le scorciatoie e i tasti come Esc, Invio, Tab e le frecce in tutte le app durante la registrazione. Richiede autorizzazioni già concesse. Il testo digitato non viene salvato.",
 		"restart": "Riavvia Recordly per caricare le preferenze dell’applicazione.",
 		"updateFailed": "Impossibile aggiornare le preferenze dell’applicazione. Riprova.",
 		"loading": "Caricamento delle preferenze dell’applicazione…",

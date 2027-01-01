@@ -1,3 +1,4 @@
+import { DeviceFramePicker } from "./DeviceFramePicker";
 import { Card } from "@heroui/react";
 import { useMemo, useRef, useState } from "react";
 import {
@@ -48,6 +49,7 @@ export function SettingsPanel(input: SettingsPanelProps) {
 		selectedAnnotationId,
 		annotationRegions,
 		onAnnotationContentChange,
+		onShortcutStyleChange,
 		onAnnotationTypeChange,
 		onAnnotationStyleChange,
 		onAnnotationFigureDataChange,
@@ -140,6 +142,9 @@ export function SettingsPanel(input: SettingsPanelProps) {
 						selectedAnnotation.type === "image" ? "image" : "text",
 					)
 				}
+				onShortcutStyleChange={(style) =>
+					onShortcutStyleChange?.(selectedAnnotation.id, style)
+				}
 				onTypeChange={(type) => onAnnotationTypeChange(selectedAnnotation.id, type)}
 				onStyleChange={(style) => onAnnotationStyleChange(selectedAnnotation.id, style)}
 				onFigureDataChange={
@@ -194,6 +199,10 @@ export function SettingsPanel(input: SettingsPanelProps) {
 	const sceneSectionContent = (
 		<div className="space-y-5">
 			{backgroundSettingsContent}
+			<DeviceFramePicker
+				value={props.deviceFrame ?? "none"}
+				onChange={(value) => props.onDeviceFrameChange?.(value)}
+			/>
 			<FrameSettings {...pickSettingsProps(props, frameSettingsKeysForView)} frame={frame} />
 			{advanced && (
 				<Accordion>

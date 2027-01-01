@@ -548,6 +548,8 @@
 		"marketingConsent": "Gửi email cho tôi về tin mới và các ưu đãi của Recordly."
 	},
 	"application": {
+		"captureCommands": "Ghi phím tắt và phím điều hướng",
+		"commandsHint": "Lưu phím tắt và các phím như Esc, Enter, Tab và phím mũi tên trên các ứng dụng trong khi quay. Cần được cấp quyền truy cập từ trước. Không lưu văn bản đã nhập.",
 		"restart": "Khởi động lại Recordly để tải tùy chọn ứng dụng.",
 		"updateFailed": "Không cập nhật được tùy chọn ứng dụng. Hãy thử lại.",
 		"loading": "Đang tải tùy chọn ứng dụng…",
@@ -665,5 +667,21 @@
 	},
 	"annotation": {
 		"delete": "Xóa chú thích"
+	},
+	"deviceFrame": {
+		"loadError": "Không thể tải khung iPhone. Chọn Không có hoặc thử lại.",
+		"title": "Khung thiết bị",
+		"none": {
+			"name": "Không có",
+			"label": "Không dùng khung thiết bị"
+		},
+		"iphone-black": {
+			"name": "Đen",
+			"label": "Khung iPhone màu đen"
+		},
+		"iphone-silver": {
+			"name": "Trắng",
+			"label": "Khung iPhone màu trắng"
+		}
 	}
 }

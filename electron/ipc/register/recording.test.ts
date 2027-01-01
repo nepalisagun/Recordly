@@ -1,6 +1,16 @@
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { RECORD_SHORTCUTS_SETTING } from "../../../src/shared/recordingShortcuts";
+import { readAppSettingsStoreWithStatus } from "../../appSettingsStore";
+import { startInteractionCapture } from "../cursor/interaction";
+import { startNativeCursorMonitor } from "../cursor/monitor";
+
+vi.mock("../../appSettingsStore", async (importOriginal) => ({
+	...(await importOriginal<typeof import("../../appSettingsStore")>()),
+	readAppSettingsStoreWithStatus: vi.fn(() => ({ success: true, store: {} })),
+}));
+
 const mocks = vi.hoisted(() => ({
 	handlers: new Map<string, (...args: unknown[]) => unknown>(),
 	listeners: new Map<string, (...args: unknown[]) => unknown>(),
@@ -120,6 +130,7 @@ vi.mock("../recording/windows", () => ({
 
 import { snapshotBrowserCursor, snapshotCursorTelemetryForPersistence } from "../cursor/telemetry";
 import { RecordingFileStreams } from "../recording/recordingFileStreams";
+import { endDesktopRecording } from "../recording/recordingLease";
 import {
 	activeCursorSamples,
 	beginPortalPicker,
@@ -159,7 +170,10 @@ describe("recording IPC composition", () => {
 		setIsCursorCaptureActive(false);
 		Object.defineProperty(process, "platform", { value: "linux" });
 	});
-	afterEach(() => Object.defineProperty(process, "platform", { value: platform }));
+	afterEach(() => {
+		endDesktopRecording();
+		Object.defineProperty(process, "platform", { value: platform });
+	});
 
 	it("seals only the matching screen stream and ignores delayed duplicate stops", () => {
 		const bind = vi
@@ -253,14 +267,15 @@ describe("recording IPC composition", () => {
 		expect(mocks.release).not.toHaveBeenCalled();
 	});
 
-	it("lets separate main processes reserve sessions even when the OS app lock is unavailable", () => {
+	it("lets separate main processes reserve sessions even when the OS app lock is unavailable", async () => {
 		mocks.acquire.mockReturnValue(false);
 		registerRecordingHandlers();
 		const reserveFirst = mocks.handlers.get("reserve-recording-session")!;
-		// Simulate the independent IPC registry in another main process.
+		// A second main process has its own IPC registry and module-scoped recording lease.
+		vi.resetModules();
 		mocks.handlers.clear();
 		mocks.listeners.clear();
-		registerRecordingHandlers();
+		(await import("./recording")).registerRecordingHandlers();
 		const reserveSecond = mocks.handlers.get("reserve-recording-session")!;
 		const event = { sender: sender() };
 		expect(reserveFirst(event)).toMatchObject({ success: true });
@@ -293,6 +308,25 @@ describe("recording IPC composition", () => {
 			error: expect.stringContaining("Untrusted"),
 		});
 		expect(mocks.acquire).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		[{ success: true, store: {} }, true],
+		[{ success: true, store: { [RECORD_SHORTCUTS_SETTING]: false } }, false],
+		[{ success: true, store: { [RECORD_SHORTCUTS_SETTING]: true } }, true],
+		[{ success: true, store: { [RECORD_SHORTCUTS_SETTING]: "false" } }, false],
+		[{ success: false }, false],
+	] as const)("respects shortcut preferences when recording starts (%j)", (settings, enabled) => {
+		vi.mocked(readAppSettingsStoreWithStatus).mockReturnValueOnce(settings);
+		registerRecordingHandlers();
+		const event = { sender: sender() };
+		invoke("set-recording-state", event, true);
+		try {
+			expect(startNativeCursorMonitor).toHaveBeenLastCalledWith(enabled);
+			expect(startInteractionCapture).toHaveBeenLastCalledWith(enabled);
+		} finally {
+			invoke("set-recording-state", event, false);
+		}
 	});
 
 	it("uses live source state and preserves cursor cleanup and broadcasts", () => {

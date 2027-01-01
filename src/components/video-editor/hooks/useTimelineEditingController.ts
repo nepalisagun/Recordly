@@ -23,6 +23,7 @@ import { useTimelineProjection } from "./useTimelineProjection";
 import { useZoomRegionCommands } from "./useZoomRegionCommands";
 
 type Input = {
+	suppressCursorTelemetry?: boolean;
 	t: ReturnType<typeof useI18n>["t"];
 	shortcuts: ReturnType<typeof useShortcuts>["shortcuts"];
 	isMac: boolean;
@@ -75,6 +76,7 @@ export function useTimelineEditingController(input: Input) {
 		);
 	}, []);
 	const cursor = useCursorTelemetry({
+		suppressCursorTelemetry: input.suppressCursorTelemetry,
 		videoPath: input.videoPath,
 		videoSourcePath: input.videoSourcePath,
 		duration: input.duration,
@@ -241,7 +243,11 @@ export function useTimelineEditingController(input: Input) {
 				return { kind: "zoom", region };
 			}
 		} else if (copied.kind === "annotation") {
-			const span = placeSpanAfter(copied.region, totalMs);
+			const occupied =
+				copied.region.type === "shortcut"
+					? timeline.annotationRegions.filter((region) => region.type === "shortcut")
+					: [];
+			const span = placeSpanAfter(copied.region, totalMs, occupied);
 			if (span) {
 				const region = annotationCommands.duplicateAnnotation(copied.region, span);
 				return { kind: "annotation", region };

@@ -243,6 +243,22 @@
 		"webcamFrameSoftBlur": "Flou doux",
 		"webcamFrameHide": "Masquer"
 	},
+	"deviceFrame": {
+		"loadError": "Impossible de charger le cadre de l’iPhone. Sélectionnez « Aucun » ou réessayez.",
+		"title": "Cadre de l’appareil",
+		"none": {
+			"name": "Aucun",
+			"label": "Aucun cadre d’appareil"
+		},
+		"iphone-black": {
+			"name": "Noir",
+			"label": "Cadre d’iPhone noir"
+		},
+		"iphone-silver": {
+			"name": "Blanc",
+			"label": "Cadre d’iPhone blanc"
+		}
+	},
 	"sections": {
 		"scene": "Scène",
 		"captions": "Sous-titres",
@@ -548,6 +564,8 @@
 		"marketingConsent": "Envoyez-moi les dernières actualités, promotions et offres de Recordly par e-mail."
 	},
 	"application": {
+		"captureCommands": "Enregistrer les raccourcis et les touches de navigation",
+		"commandsHint": "Enregistre les raccourcis et les touches comme Échap, Entrée, Tab et les flèches dans toutes les applications pendant la capture. Les autorisations doivent déjà être accordées. Le texte saisi est exclu.",
 		"restart": "Redémarrez Recordly pour charger les préférences de l’application.",
 		"updateFailed": "Impossible de modifier les préférences de l’application. Réessayez.",
 		"loading": "Chargement des préférences de l’application…",

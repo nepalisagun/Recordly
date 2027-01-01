@@ -243,6 +243,22 @@
 		"webcamFrameSoftBlur": "Weicher Rand",
 		"webcamFrameHide": "Ausblenden"
 	},
+	"deviceFrame": {
+		"loadError": "Der iPhone-Rahmen konnte nicht geladen werden. Wählen Sie „Keiner“ oder versuchen Sie es erneut.",
+		"title": "Geräterahmen",
+		"none": {
+			"name": "Keiner",
+			"label": "Kein Geräterahmen"
+		},
+		"iphone-black": {
+			"name": "Schwarz",
+			"label": "Schwarzer iPhone-Rahmen"
+		},
+		"iphone-silver": {
+			"name": "Weiß",
+			"label": "Weißer iPhone-Rahmen"
+		}
+	},
 	"sections": {
 		"scene": "Szene",
 		"captions": "Untertitel",
@@ -548,6 +564,8 @@
 		"marketingConsent": "Ich möchte die neuesten Updates, Aktionen und Angebote von Recordly per E-Mail erhalten."
 	},
 	"application": {
+		"captureCommands": "Tastenkürzel und Navigationstasten aufzeichnen",
+		"commandsHint": "Speichert während der Aufnahme appübergreifend Tastenkürzel und Tasten wie Esc, Eingabetaste, Tab und Pfeiltasten. Die Berechtigung muss bereits erteilt sein. Eingegebener Text wird nicht gespeichert.",
 		"restart": "Starte Recordly neu, um die Anwendungseinstellungen zu laden.",
 		"updateFailed": "Anwendungseinstellungen konnten nicht aktualisiert werden. Versuche es erneut.",
 		"loading": "Anwendungseinstellungen werden geladen…",

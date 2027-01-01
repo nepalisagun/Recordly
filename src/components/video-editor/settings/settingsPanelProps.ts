@@ -13,6 +13,7 @@ import type {
 	EditorEffectSection,
 	FigureData,
 	Padding,
+	ShortcutStyle,
 	WebcamOverlaySettings,
 	ZoomDepth,
 	ZoomMode,
@@ -124,6 +125,8 @@ export interface SettingsPanelProps {
 	cursorIdleHide?: CursorIdleHideSettings;
 	onCursorIdleHideChange?: (settings: CursorIdleHideSettings) => void;
 	onCursorSwayChange?: (amount: number) => void;
+	deviceFrame?: import("../deviceFrame").DeviceFrame;
+	onDeviceFrameChange?: (frame: import("../deviceFrame").DeviceFrame) => void;
 	cursorZoomScaling?: number;
 	onCursorZoomScalingChange?: (amount: number) => void;
 	borderRadius?: number;
@@ -148,6 +151,7 @@ export interface SettingsPanelProps {
 	selectedAnnotationId?: string | null;
 	annotationRegions?: AnnotationRegion[];
 	onAnnotationContentChange?: (id: string, content: string, target?: "text" | "image") => void;
+	onShortcutStyleChange?: (id: string, style: ShortcutStyle) => void;
 	onAnnotationTypeChange?: (id: string, type: AnnotationType) => void;
 	onAnnotationStyleChange?: (id: string, style: Partial<AnnotationRegion["style"]>) => void;
 	onAnnotationFigureDataChange?: (id: string, figureData: FigureData) => void;
